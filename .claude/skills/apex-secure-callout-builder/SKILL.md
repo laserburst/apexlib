@@ -39,7 +39,8 @@ The wrapper attaches its enforcer to the builder itself, so `cb.getHttpResponse(
 4. **Grants add up, like permission sets.** They come from every applicable policy without a method, plus the route's policies that allow the callout. A losing route grants nothing. Nothing is allowed until it is granted:
    - headers: `withAllowedHeaders()`, or one exact value with `withHeaderFormula()` (`HEADER`);
    - query parameters, in the URL and sent as the body: `withAllowedQueryParameters()` (`QUERY_PARAMETER`);
-   - a Blob body: `withBlobBodies()` (`BLOB_BODY`).
+   - a Blob body: `withBlobBodies()` (`BLOB_BODY`);
+   - a response header whose name contains `cookie`, `token`, `secret`, `session`, `password`, `credential`, `authorization`, `api-key` or `apikey`: `withAllowedResponseHeaders()`. Without the grant, the header comes back blank in the `HttpResponse`, also for an error response under `withBypassResponseValidation(true)`.
 5. **Checks all run, like restriction rules.** Every applicable policy's guardrails and path parameter patterns run, losing routes included (`PATH_PARAMETER` when a whole `{name}` value doesn't match). Every applicable policy's sanitizers see the response.
 6. **Fixed rules.** No grant lifts these:
    - a header set in two cases (`HEADER`);
