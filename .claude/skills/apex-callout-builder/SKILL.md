@@ -165,6 +165,15 @@ new CalloutBuilder('callout:MyNC')
 ### Debug Mode
 - `.withDebugMode(true)` — logs full request/response to the debug log (skips binary content types). Safe to include during development; remove or control by custom metadata in production. False by default.
 
+### Callout Logs
+- `CalloutBuilder.logAll = true;` saves a `Callout_Log__c` of each request sent in the transaction, retries included. `.withLogging(true|false)` on a builder wins over it.
+- `logAll` lasts one transaction. `CalloutBuilderQueueable` carries it into its jobs. Another Queueable, a batch or a `@future` method sets it itself.
+- Opt out a request whose body holds a secret, such as an OAuth token request: `.withLogging(false)`. Request headers aren't logged.
+- A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged in `Error_Message__c` before it reaches the caller.
+- Logs arrive shortly after each callout, also when the transaction rolls back. Reading them needs the `Callout_Log_Viewer` permission set.
+- A log past the transaction's Publish Immediately limit is skipped, not thrown.
+- A log costs about 4 ms of CPU, and up to about 30 ms with bodies over 100,000 characters.
+
 ---
 
 ## Step 3: Error handling
@@ -308,7 +317,7 @@ new CalloutBuilder('callout:MyNC')
 
 - Both `with` methods append. The chain runs once per execution, after validation, in attachment order, and stops at the first throw. Every sanitizer works on the instance the caller receives; the map, typed and `Dom.Document` overloads get it already parsed, so never re-parse.
 - To reuse a set of sanitizers, bundle them: `.withResponseSanitizer(new CalloutResponseSanitizerChain().add(new A()).add(new B()))`.
-- `CalloutRetrier.shouldRetry()` and `withDebugMode(true)` see the **raw** response, and so does the `>= 400` error path, except for sanitizers that override `sanitizeError()`. Sanitizing is not log redaction.
+- `CalloutRetrier.shouldRetry()`, `withDebugMode(true)` and callout logs see the **raw** response, and so does the `>= 400` error path, except for sanitizers that override `sanitizeError()`. Sanitizing is not log redaction.
 - By default error responses aren't sanitized, because validation throws first: `CalloutBuilderException`'s message is the raw error body, and `getError()` is parsed from it.
 - `sanitizeError(HttpResponse)` gets a `>= 400` response before the exception is built, whichever getter was called; not overridden, it lets the response through as is, in nested chains too. It also receives blank and non-JSON error bodies; a `CalloutResponseSanitizerException` there withholds the body, and the exception keeps its `code` and `status`. To replace the body instead, call `response.setBody()`; to fail the callout with your own exception, throw any other type.
 - Under `withBypassResponseValidation(true)` nothing throws, so non-2xx responses reach the chain too — only `sanitize(HttpResponse)` sees `getStatusCode()` to branch on.
