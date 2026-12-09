@@ -172,7 +172,7 @@ new CalloutBuilder('callout:MyNC')
 - A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged with its message and stack trace before it reaches the caller.
 - Logs arrive shortly after each callout, also when the transaction rolls back. Reading them needs the `Callout_Log_Viewer` permission set.
 - A log past the transaction's Publish Immediately limit is skipped, not thrown.
-- Logs are deleted only by a scheduled `CalloutLogCleanup`. Schedule it like any Schedulable, such as `System.schedule('Callout log cleanup', '0 0 * * * ?', new CalloutLogCleanup());` for hourly runs. `CalloutLogCleanup.scheduleDaily();` is a shortcut for 2 AM each day, and calling it again keeps the scheduled job. It deletes a log 90 days after it was created.
+- Logs are deleted only by a scheduled `CalloutLogCleanup`. Schedule it like any Schedulable, such as `System.schedule('Hourly callout log cleanup', '0 0 * * * ?', new CalloutLogCleanup());` for hourly runs. `CalloutLogCleanup.scheduleDaily();` is a shortcut for 2 AM each day, and calling it again keeps the scheduled job. It deletes a log 90 days after it was created.
 - `.withLogRetentionDays(n)` keeps a builder's logs n days instead of 90. It doesn't turn logging on.
 - A log costs about 4 ms of CPU, and up to about 30 ms with bodies over 100,000 characters.
 

@@ -47,9 +47,6 @@ public with sharing class CalloutLogger {
         this.requestBody = this.toLoggedBody(body);
     }
 
-    /**
-     * @description withRetentionDays sets Retention_Days__c; CalloutLogCleanup keeps a log without it 90 days
-     */
     public CalloutLogger withRetentionDays(Integer retentionDays) {
         this.retentionDays = retentionDays;
         return this;

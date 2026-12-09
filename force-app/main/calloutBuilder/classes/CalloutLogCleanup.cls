@@ -1,6 +1,6 @@
 /**
- * @description Deletes Callout_Log__c records on or after their Retention_End_Date__c: Retention_Days__c after
- * creation, 90 days without it. Without sharing: logs are owned by Automated Process.
+ * @description Deletes Callout_Log__c records whose Retention_End_Date__c has passed.
+ * Without sharing: logs are owned by Automated Process.
  * @example
  * CalloutLogCleanup.scheduleDaily();
  * @team Laserburst
@@ -29,7 +29,7 @@ public without sharing class CalloutLogCleanup implements Schedulable, Database.
 
     public Database.QueryLocator start(Database.BatchableContext context) {
         return Database.getQueryLocator(
-            [SELECT Id FROM Callout_Log__c WHERE Retention_End_Date__c <= TODAY WITH SYSTEM_MODE]
+            [SELECT Id FROM Callout_Log__c WHERE Retention_End_Date__c < TODAY WITH SYSTEM_MODE]
         );
     }
 

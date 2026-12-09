@@ -327,6 +327,7 @@ CalloutLogCleanup.scheduleDaily();
 
 new CalloutBuilder('callout:Api')
     .withEndpoint('/payments')
+    .withLogging(true)
     .withLogRetentionDays(365) // kept a year for audits
     .getHttpResponse();
 ```
