@@ -18,7 +18,8 @@ public with sharing class CalloutLogger {
         'Response_Status__c' => Callout_Log__c.Response_Status__c,
         'Response_Headers__c' => Callout_Log__c.Response_Headers__c,
         'Response_Body__c' => Callout_Log__c.Response_Body__c,
-        'Error_Message__c' => Callout_Log__c.Error_Message__c
+        'Exception_Message__c' => Callout_Log__c.Exception_Message__c,
+        'Exception_Stack_Trace__c' => Callout_Log__c.Exception_Stack_Trace__c
     };
     // a match starts only where a run starts, so each character is read about twice: Apex allows 1,000,000 reads
     private static final Pattern BASE64_RUN = Pattern.compile('(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{256,}={0,2}');
@@ -114,7 +115,8 @@ public with sharing class CalloutLogger {
 
     private Callout_Log_Event__e toEvent(CalloutException error) {
         Callout_Log_Event__e event = this.toRequestEvent();
-        event.Error_Message__c = error.getMessage();
+        event.Exception_Message__c = error.getMessage();
+        event.Exception_Stack_Trace__c = error.getStackTraceString();
         return event;
     }
 

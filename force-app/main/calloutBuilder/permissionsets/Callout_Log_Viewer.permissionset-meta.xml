@@ -3,7 +3,12 @@
     <description>Reads callout logs.</description>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Callout_Log__c.Error_Message__c</field>
+        <field>Callout_Log__c.Exception_Message__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Callout_Log__c.Exception_Stack_Trace__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

@@ -169,7 +169,7 @@ new CalloutBuilder('callout:MyNC')
 - `CalloutBuilder.logAll = true;` saves a `Callout_Log__c` of each request sent in the transaction, retries included. `.withLogging(true|false)` on a builder wins over it.
 - `logAll` lasts one transaction. `CalloutBuilderQueueable` carries it into its jobs. Another Queueable, a batch or a `@future` method sets it itself.
 - Opt out a request whose body holds a secret, such as an OAuth token request: `.withLogging(false)`. Request headers aren't logged.
-- A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged in `Error_Message__c` before it reaches the caller.
+- A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged with its message and stack trace before it reaches the caller.
 - Logs arrive shortly after each callout, also when the transaction rolls back. Reading them needs the `Callout_Log_Viewer` permission set.
 - A log past the transaction's Publish Immediately limit is skipped, not thrown.
 - A log costs about 4 ms of CPU, and up to about 30 ms with bodies over 100,000 characters.
