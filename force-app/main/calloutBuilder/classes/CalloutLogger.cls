@@ -6,20 +6,20 @@
 public with sharing class CalloutLogger {
     private static final String CONTENT_TYPE_HEADER = 'Content-Type';
     private static final String CONTENT_LENGTH_HEADER = 'Content-Length';
-    // keys are API names on both Callout_Log__c and Callout_Log_Event__e
+    // tokens, not names: a token resolves at compile time, in whatever namespace the class is packaged
     // afmt:ignore
-    private static final Map<String, SObjectField> LOG_FIELDS = new Map<String, SObjectField>{
-        'Request_Method__c' => Callout_Log__c.Request_Method__c,
-        'Request_Endpoint__c' => Callout_Log__c.Request_Endpoint__c,
-        'Request_Query_Parameters__c' => Callout_Log__c.Request_Query_Parameters__c,
-        'Request_Content_Type__c' => Callout_Log__c.Request_Content_Type__c,
-        'Request_Body__c' => Callout_Log__c.Request_Body__c,
-        'Response_Status_Code__c' => Callout_Log__c.Response_Status_Code__c,
-        'Response_Status__c' => Callout_Log__c.Response_Status__c,
-        'Response_Headers__c' => Callout_Log__c.Response_Headers__c,
-        'Response_Body__c' => Callout_Log__c.Response_Body__c,
-        'Exception_Message__c' => Callout_Log__c.Exception_Message__c,
-        'Exception_Stack_Trace__c' => Callout_Log__c.Exception_Stack_Trace__c
+    private static final Map<SObjectField, SObjectField> LOG_FIELDS = new Map<SObjectField, SObjectField>{
+        Callout_Log_Event__e.Request_Method__c => Callout_Log__c.Request_Method__c,
+        Callout_Log_Event__e.Request_Endpoint__c => Callout_Log__c.Request_Endpoint__c,
+        Callout_Log_Event__e.Request_Query_Parameters__c => Callout_Log__c.Request_Query_Parameters__c,
+        Callout_Log_Event__e.Request_Content_Type__c => Callout_Log__c.Request_Content_Type__c,
+        Callout_Log_Event__e.Request_Body__c => Callout_Log__c.Request_Body__c,
+        Callout_Log_Event__e.Response_Status_Code__c => Callout_Log__c.Response_Status_Code__c,
+        Callout_Log_Event__e.Response_Status__c => Callout_Log__c.Response_Status__c,
+        Callout_Log_Event__e.Response_Headers__c => Callout_Log__c.Response_Headers__c,
+        Callout_Log_Event__e.Response_Body__c => Callout_Log__c.Response_Body__c,
+        Callout_Log_Event__e.Exception_Message__c => Callout_Log__c.Exception_Message__c,
+        Callout_Log_Event__e.Exception_Stack_Trace__c => Callout_Log__c.Exception_Stack_Trace__c
     };
     // a match starts only where a run starts, so each character is read about twice: Apex allows 1,000,000 reads
     private static final Pattern BASE64_RUN = Pattern.compile('(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{256,}={0,2}');
@@ -123,9 +123,10 @@ public with sharing class CalloutLogger {
     // CreatedById of a delivered event is the user who published it
     private static Callout_Log__c toLog(Callout_Log_Event__e event) {
         Callout_Log__c log = new Callout_Log__c(User__c = event.CreatedById);
-        for (String field : LOG_FIELDS.keySet()) {
-            Object value = event.get(field);
-            log.put(field, value);
+        for (SObjectField eventField : LOG_FIELDS.keySet()) {
+            Object value = event.get(eventField);
+            SObjectField logField = LOG_FIELDS.get(eventField);
+            log.put(logField, value);
         }
         return log;
     }
@@ -146,13 +147,13 @@ public with sharing class CalloutLogger {
 
     // a value longer than its Callout_Log__c field fails the insert
     private void cutToFieldLengths(Callout_Log_Event__e event) {
-        for (String field : LOG_FIELDS.keySet()) {
-            Object value = event.get(field);
+        for (SObjectField eventField : LOG_FIELDS.keySet()) {
+            Object value = event.get(eventField);
             if (value instanceof String) {
-                Integer length = LOG_FIELDS.get(field).getDescribe().getLength();
+                Integer length = LOG_FIELDS.get(eventField).getDescribe().getLength();
                 String text = (String) value;
                 String cut = text.abbreviate(length);
-                event.put(field, cut);
+                event.put(eventField, cut);
             }
         }
     }
