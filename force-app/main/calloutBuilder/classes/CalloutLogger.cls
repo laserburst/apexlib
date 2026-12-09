@@ -19,7 +19,8 @@ public with sharing class CalloutLogger {
         Callout_Log_Event__e.Response_Headers__c => Callout_Log__c.Response_Headers__c,
         Callout_Log_Event__e.Response_Body__c => Callout_Log__c.Response_Body__c,
         Callout_Log_Event__e.Exception_Message__c => Callout_Log__c.Exception_Message__c,
-        Callout_Log_Event__e.Exception_Stack_Trace__c => Callout_Log__c.Exception_Stack_Trace__c
+        Callout_Log_Event__e.Exception_Stack_Trace__c => Callout_Log__c.Exception_Stack_Trace__c,
+        Callout_Log_Event__e.Retention_Days__c => Callout_Log__c.Retention_Days__c
     };
     // a match starts only where a run starts, so each character is read about twice: Apex allows 1,000,000 reads
     private static final Pattern BASE64_RUN = Pattern.compile('(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{256,}={0,2}');
@@ -33,6 +34,7 @@ public with sharing class CalloutLogger {
     private final String contentType;
     // only the logged form is kept: a String field counts toward the heap
     private final String requestBody;
+    private Integer retentionDays;
 
     /**
      * @param headers the headers set on the builder; HttpRequest.getHeader() is case-sensitive
@@ -43,6 +45,14 @@ public with sharing class CalloutLogger {
         this.request = request;
         this.contentType = request.getHeader(CONTENT_TYPE_HEADER) ?? this.getHeader(headers, CONTENT_TYPE_HEADER);
         this.requestBody = this.toLoggedBody(body);
+    }
+
+    /**
+     * @description withRetentionDays sets Retention_Days__c; CalloutLogCleanup keeps a log without it 90 days
+     */
+    public CalloutLogger withRetentionDays(Integer retentionDays) {
+        this.retentionDays = retentionDays;
+        return this;
     }
 
     /**
@@ -97,6 +107,7 @@ public with sharing class CalloutLogger {
         event.Request_Query_Parameters__c = endpoint.substringAfter('?');
         event.Request_Content_Type__c = this.contentType;
         event.Request_Body__c = this.requestBody;
+        event.Retention_Days__c = this.retentionDays;
         return event;
     }
 

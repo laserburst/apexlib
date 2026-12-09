@@ -62,6 +62,7 @@ public virtual with sharing class CalloutBuilder {
     private Boolean bypassResponseValidation = false;
     private Boolean debugMode = false;
     private Boolean logging; // null follows logAll
+    private Integer logRetentionDays;
 
     public CalloutBuilder(String ncOrBaseUrl) {
         this.ncOrBaseUrl = ncOrBaseUrl;
@@ -198,6 +199,15 @@ public virtual with sharing class CalloutBuilder {
     }
 
     /**
+     * @description withLogRetentionDays keeps this builder's logs for the given number of days instead of 90,
+     * until CalloutLogCleanup deletes them; it doesn't turn logging on
+     */
+    public CalloutBuilder withLogRetentionDays(Integer logRetentionDays) {
+        this.logRetentionDays = logRetentionDays;
+        return this;
+    }
+
+    /**
      * @description withFile creates multipart request
      * with blob body and Content-Type header
      * @param  formBuilder  fully configured CalloutHexFormBuilder including file content
@@ -295,7 +305,8 @@ public virtual with sharing class CalloutBuilder {
             this.enforceGuardrails();
             this.constructRequest();
             if (this.isLogging()) {
-                logger = new CalloutLogger(this.request, this.headersMap, this.bodyString);
+                logger = new CalloutLogger(this.request, this.headersMap, this.bodyString)
+                    .withRetentionDays(this.logRetentionDays);
             }
         } finally {
             // a body in an HttpRequest doesn't count toward the heap limit; a String kept in a field does

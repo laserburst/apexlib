@@ -35,6 +35,7 @@ Establishing unified callout approach with basic response handling backed in.
 10. [CalloutResponseParser](CalloutResponseParser.cls) - abstract class for reading a response body into a `Map<String, Object>` or an Apex type. [CalloutJsonParser](CalloutJsonParser.cls) and [CalloutXmlParser](CalloutXmlParser.cls) extend it; `CalloutXmlParser` also loads XML into a `Dom.Document`. Pass one to `withResponseParser()`.
 11. [CalloutXmlBuilder](CalloutXmlBuilder.cls) - a class to build an XML request body. A class implementing [CalloutXmlSerializable](CalloutXmlSerializable.cls) builds its own element, and `withBody()` takes it as it is.
 12. [CalloutLogger](CalloutLogger.cls) - saves a `Callout_Log__c` of each request a logging builder sends. The module ships the `Callout_Log__c` object, the `Callout_Log_Event__e` platform event, `CalloutLogEventTrigger` and the `Callout_Log_Viewer` permission set. An org's own `Callout_Log__c` collides with it, and Developer and Professional editions allow 5 platform event definitions.
+13. [CalloutLogCleanup](CalloutLogCleanup.cls) - a Schedulable that deletes callout logs past their `Retention_End_Date__c`.
 
 ## Examples (illustrative)
 
@@ -316,6 +317,17 @@ new CalloutBuilder('callout:Auth')
     .withEndpoint('/token')
     .withBody(tokenRequest)
     .withLogging(false) // the body holds a client secret
+    .getHttpResponse();
+```
+
+`CalloutLogCleanup` deletes logs after 90 days, or after the days a builder sets with `withLogRetentionDays()`.
+
+```Java (Apex)
+CalloutLogCleanup.scheduleDaily();
+
+new CalloutBuilder('callout:Api')
+    .withEndpoint('/payments')
+    .withLogRetentionDays(365) // kept a year for audits
     .getHttpResponse();
 ```
 

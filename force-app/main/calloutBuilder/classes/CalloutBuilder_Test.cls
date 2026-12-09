@@ -543,6 +543,7 @@ private class CalloutBuilder_Test {
         Test.startTest();
             new CalloutBuilder('callout:Test')
                 .withEndpoint('/logged')
+                .withLogRetentionDays(7)
                 .withMockIfTest(new SuccessMock())
                 .getHttpResponse();
             new CalloutBuilder('callout:Test')
@@ -564,7 +565,7 @@ private class CalloutBuilder_Test {
 
         List<Callout_Log__c> logs = [
             SELECT Request_Method__c, Request_Endpoint__c, Response_Status_Code__c, Exception_Message__c,
-                Exception_Stack_Trace__c, User__c
+                Exception_Stack_Trace__c, Retention_Days__c, User__c
             FROM Callout_Log__c
             WITH SYSTEM_MODE
             ORDER BY Name
@@ -574,14 +575,14 @@ private class CalloutBuilder_Test {
             Boolean isCaller = log.User__c == userId;
             String row =
                 log.Request_Method__c + ' ' + log.Request_Endpoint__c + ' ' + log.Response_Status_Code__c + ' ' +
-                log.Exception_Message__c + ' ' + hasStackTrace + ' ' + isCaller;
+                log.Exception_Message__c + ' ' + hasStackTrace + ' ' + log.Retention_Days__c + ' ' + isCaller;
             results.add(row);
         }
         Assert.areEqual(
             new List<String>{
                 'Read timed out',
-                'GET callout:Test/logged 200 null false true',
-                'POST callout:Test/slow null Read timed out true true'
+                'GET callout:Test/logged 200 null false 7 true',
+                'POST callout:Test/slow null Read timed out true null true'
             },
             results,
             'Each sent request should be logged unless its builder opts out, and the CalloutException rethrown'
