@@ -41,9 +41,9 @@ jobs:
 
       # https://www.octoberswimmer.com/tools/aer/docs/github-actions/
       - name: Run Apex tests
-        uses: octoberswimmer/aer-dist@v1.6.37
+        uses: octoberswimmer/aer-dist@v1.6.39
         with:
           source: force-app
-          version: v1.6.37
+          version: v1.6.39
         env:
           AER_LICENSE_KEY: ${{ secrets.AER_LICENSE_KEY }}
