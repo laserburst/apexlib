@@ -535,6 +535,61 @@ private class CalloutBuilder_Test {
     }
 
     @IsTest
+    static void testLogging() {
+        CalloutBuilder.logAll = true;
+        Id userId = UserInfo.getUserId();
+        List<String> results = new List<String>();
+
+        Test.startTest();
+            new CalloutBuilder('callout:Test')
+                .withEndpoint('/logged')
+                .withLogRetentionDays(7)
+                .withMockIfTest(new SuccessMock())
+                .getHttpResponse();
+            new CalloutBuilder('callout:Test')
+                .withEndpoint('/token')
+                .withLogging(false)
+                .withMockIfTest(new SuccessMock())
+                .getHttpResponse();
+            try {
+                new CalloutBuilder('callout:Test')
+                    .withMethod('POST')
+                    .withEndpoint('/slow')
+                    .withMockIfTest(new TimeoutMock())
+                    .getHttpResponse();
+            } catch (CalloutException e) {
+                String message = e.getMessage();
+                results.add(message);
+            }
+        Test.stopTest();
+
+        List<Callout_Log__c> logs = [
+            SELECT Request_Method__c, Request_Endpoint__c, Response_Status_Code__c, Exception_Message__c,
+                Exception_Stack_Trace__c, Retention_Days__c, User__c
+            FROM Callout_Log__c
+            WITH SYSTEM_MODE
+            ORDER BY Name
+        ];
+        for (Callout_Log__c log : logs) {
+            Boolean hasStackTrace = String.isNotBlank(log.Exception_Stack_Trace__c);
+            Boolean isCaller = log.User__c == userId;
+            String row =
+                log.Request_Method__c + ' ' + log.Request_Endpoint__c + ' ' + log.Response_Status_Code__c + ' ' +
+                log.Exception_Message__c + ' ' + hasStackTrace + ' ' + log.Retention_Days__c + ' ' + isCaller;
+            results.add(row);
+        }
+        Assert.areEqual(
+            new List<String>{
+                'Read timed out',
+                'GET callout:Test/logged 200 null false 7 true',
+                'POST callout:Test/slow null Read timed out true null true'
+            },
+            results,
+            'Each sent request should be logged unless its builder opts out, and the CalloutException rethrown'
+        );
+    }
+
+    @IsTest
     static void testBuilderToMockOverrideAppliesToMatchingScope() {
         CalloutBuilder keyBuilder = new CalloutBuilder('callout:Test').withEndpoint('/test');
         CalloutBuilder.BUILDER_TO_MOCK_OVERRIDE.put(keyBuilder, new ErrorMock());
@@ -983,6 +1038,13 @@ private class CalloutBuilder_Test {
             res.setBody('{"value": "Success"}');
             res.setStatusCode(200);
             return res;
+        }
+    }
+
+    // A mock class to simulate a send that fails without a response
+    class TimeoutMock implements HttpCalloutMock {
+        public HTTPResponse respond(HTTPRequest req) {
+            throw new CalloutException('Read timed out');
         }
     }
 

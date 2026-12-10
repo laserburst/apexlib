@@ -1,5 +1,11 @@
 # Changelog
 
+## December 2026
+
+### Added
+
+- **Callout logs** — `CalloutBuilder.logAll = true` or `withLogging(true)` saves each request and its response as a `Callout_Log__c` record, also when the transaction fails; the `Callout_Log_Viewer` permission set reads them ([CalloutLogger.cls](force-app/main/calloutBuilder/classes/CalloutLogger.cls))
+
 ## November 2026
 
 ### Added

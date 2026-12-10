@@ -14,6 +14,7 @@
   - [Guardrails](#guardrails)
   - [Response Sanitizers](#response-sanitizers)
   - [Error Handling](#error-handling)
+  - [Callout Logs](#callout-logs)
   - [Mock Overrides](#mock-overrides)
 
 ## Purpose
@@ -33,6 +34,8 @@ Establishing unified callout approach with basic response handling backed in.
 9. [MimeType](MimeType.cls) - a class to resolve popular mime types by file extension. It's used by [CalloutHexFormBuilder](CalloutHexFormBuilder.cls) and can be helpful by itself.
 10. [CalloutResponseParser](CalloutResponseParser.cls) - abstract class for reading a response body into a `Map<String, Object>` or an Apex type. [CalloutJsonParser](CalloutJsonParser.cls) and [CalloutXmlParser](CalloutXmlParser.cls) extend it; `CalloutXmlParser` also loads XML into a `Dom.Document`. Pass one to `withResponseParser()`.
 11. [CalloutXmlBuilder](CalloutXmlBuilder.cls) - a class to build an XML request body. A class implementing [CalloutXmlSerializable](CalloutXmlSerializable.cls) builds its own element, and `withBody()` takes it as it is.
+12. [CalloutLogger](CalloutLogger.cls) - saves a `Callout_Log__c` of each request a logging builder sends. The module ships the `Callout_Log__c` object, the `Callout_Log_Event__e` platform event, `CalloutLogEventTrigger` and the `Callout_Log_Viewer` permission set. An org's own `Callout_Log__c` collides with it, and Developer and Professional editions allow 5 platform event definitions.
+13. [CalloutLogCleanup](CalloutLogCleanup.cls) - a Schedulable that deletes callout logs past their `Retention_End_Date__c`.
 
 ## Examples (illustrative)
 
@@ -270,7 +273,7 @@ new CalloutBuilder('callout:MyService')
     .getResponseBodyMap();
 ```
 
-Sanitizers run after validation, so the retrier and `withDebugMode(true)` see the raw response — sanitizing is not log redaction. The `>= 400` error path sees it too, except for a sanitizer that overrides `sanitizeError(HttpResponse)`, which gets the error response before the exception is built from it, or when `withBypassResponseValidation(true)` lets it through as a success. Throw rather than return quietly on a body the sanitizer cannot handle. A binary response needs `setBodyAsBlob()` in the `HttpResponse` overload, and a sanitizer must not execute the builder it is sanitizing; doing so throws `CalloutBuilderException`.
+Sanitizers run after validation, so the retrier, `withDebugMode(true)` and callout logs see the raw response — sanitizing is not log redaction. The `>= 400` error path sees it too, except for a sanitizer that overrides `sanitizeError(HttpResponse)`, which gets the error response before the exception is built from it, or when `withBypassResponseValidation(true)` lets it through as a success. Throw rather than return quietly on a body the sanitizer cannot handle. A binary response needs `setBodyAsBlob()` in the `HttpResponse` overload, and a sanitizer must not execute the builder it is sanitizing; doing so throws `CalloutBuilderException`.
 
 ---
 
@@ -294,6 +297,40 @@ try {
 ```
 
 Both `code` and `status` are null when the exception is thrown before a callout is made — e.g. a validation error during builder configuration.
+
+---
+
+### Callout Logs
+
+`CalloutBuilder.logAll` saves every request of the transaction and its response as a `Callout_Log__c`, also when the transaction fails. `withLogging()` sets it for one builder.
+
+```Java (Apex)
+CalloutBuilder.logAll = true;
+
+new CalloutBuilder('callout:Api')
+    .withEndpoint('/items/{id}')
+    .withPathParameter('id', itemId)
+    .getHttpResponse();
+
+new CalloutBuilder('callout:Auth')
+    .withMethod('POST')
+    .withEndpoint('/token')
+    .withBody(tokenRequest)
+    .withLogging(false) // the body holds a client secret
+    .getHttpResponse();
+```
+
+`CalloutLogCleanup` deletes logs after 90 days, or after the days a builder sets with `withLogRetentionDays()`.
+
+```Java (Apex)
+CalloutLogCleanup.scheduleDaily();
+
+new CalloutBuilder('callout:Api')
+    .withEndpoint('/payments')
+    .withLogging(true)
+    .withLogRetentionDays(365) // kept a year for audits
+    .getHttpResponse();
+```
 
 ---
 

@@ -22,6 +22,12 @@ public virtual with sharing class CalloutBuilder {
     @TestVisible
     private static final Map<CalloutBuilder, HttpCalloutMock> BUILDER_TO_MOCK_OVERRIDE = new Map<CalloutBuilder, HttpCalloutMock>();
 
+    /**
+     * @description logAll saves a Callout_Log__c of each request sent in this transaction by a builder that doesn't
+     * call withLogging(); CalloutBuilderQueueable jobs keep the value it had when they were created
+     */
+    public static Boolean logAll = false;
+
     private String ncOrBaseUrl;
     private CalloutEndpoint endpoint = new CalloutEndpoint();
     private String method = 'GET';
@@ -55,6 +61,8 @@ public virtual with sharing class CalloutBuilder {
     private CalloutErrorResponse error;
     private Boolean bypassResponseValidation = false;
     private Boolean debugMode = false;
+    private Boolean logging; // null follows logAll
+    private Integer logRetentionDays;
 
     public CalloutBuilder(String ncOrBaseUrl) {
         this.ncOrBaseUrl = ncOrBaseUrl;
@@ -182,6 +190,24 @@ public virtual with sharing class CalloutBuilder {
     }
 
     /**
+     * @description withLogging saves a Callout_Log__c of each request this builder sends, retries included,
+     * with the response before validation and sanitizers; it overrides logAll for this builder
+     */
+    public CalloutBuilder withLogging(Boolean logging) {
+        this.logging = logging;
+        return this;
+    }
+
+    /**
+     * @description withLogRetentionDays keeps this builder's logs for the given number of days instead of 90,
+     * until CalloutLogCleanup deletes them; it doesn't turn logging on
+     */
+    public CalloutBuilder withLogRetentionDays(Integer logRetentionDays) {
+        this.logRetentionDays = logRetentionDays;
+        return this;
+    }
+
+    /**
      * @description withFile creates multipart request
      * with blob body and Content-Type header
      * @param  formBuilder  fully configured CalloutHexFormBuilder including file content
@@ -274,9 +300,14 @@ public virtual with sharing class CalloutBuilder {
     public virtual HttpResponse getHttpResponse() {
         this.validateBeforeCall();
         this.bodyString = this.toBodyString();
+        CalloutLogger logger; // a local, so it isn't serialized with the builder into a Queueable
         try {
             this.enforceGuardrails();
             this.constructRequest();
+            if (this.isLogging()) {
+                logger = new CalloutLogger(this.request, this.headersMap, this.bodyString)
+                    .withRetentionDays(this.logRetentionDays);
+            }
         } finally {
             // a body in an HttpRequest doesn't count toward the heap limit; a String kept in a field does
             this.bodyString = null;
@@ -288,7 +319,7 @@ public virtual with sharing class CalloutBuilder {
 
         do {
             this.attempt++;
-            this.response = new Http().send(this.request);
+            this.response = this.send(logger);
         } while (this.canRetry() && this.retrier?.shouldRetry(this.response));
         this.attempt = 0;
 
@@ -608,6 +639,21 @@ public virtual with sharing class CalloutBuilder {
 
     private Boolean canRetry() {
         return this.retrier != null && this.maxRetries >= this.attempt;
+    }
+
+    private HttpResponse send(CalloutLogger logger) {
+        try {
+            HttpResponse response = new Http().send(this.request);
+            logger?.log(response);
+            return response;
+        } catch (CalloutException e) {
+            logger?.log(e);
+            throw e;
+        }
+    }
+
+    private Boolean isLogging() {
+        return this.logging ?? logAll;
     }
 
     public class CalloutBuilderException extends Exception {

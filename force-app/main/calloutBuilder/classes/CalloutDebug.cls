@@ -4,17 +4,6 @@
  * @team Laserburst
  */
 public with sharing class CalloutDebug {
-    // afmt:ignore
-    private static final Set<String> TEXT_CONTENT_TYPES = new Set<String>{
-        'application/json',
-        'application/xml',
-        'text/xml',
-        'text/plain',
-        'text/html',
-        '+json',
-        '+xml'
-    };
-
     /**
      * @description headers are the ones set on the builder; a default Content-Type is read from the request
      */
@@ -66,20 +55,9 @@ public with sharing class CalloutDebug {
         return null;
     }
 
+    // a body without a Content-Type is written
     private static Boolean isText(String contentType) {
-        if (contentType == null) {
-            return true;
-        }
-        String lowerCaseType = contentType.toLowerCase();
-        if (TEXT_CONTENT_TYPES.contains(lowerCaseType)) {
-            return true;
-        }
-        for (String textType : TEXT_CONTENT_TYPES) {
-            if (lowerCaseType.contains(textType)) {
-                return true;
-            }
-        }
-        return false;
+        return contentType == null || MimeType.isText(contentType);
     }
 
     private static void write(String line) {
