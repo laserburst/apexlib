@@ -23,8 +23,9 @@ public virtual with sharing class CalloutBuilder {
     private static final Map<CalloutBuilder, HttpCalloutMock> BUILDER_TO_MOCK_OVERRIDE = new Map<CalloutBuilder, HttpCalloutMock>();
 
     /**
-     * @description logAll saves a Callout_Log__c of each request sent in this transaction by a builder that doesn't
-     * call withLogging(); CalloutBuilderQueueable jobs keep the value it had when they were created
+     * @description logAll saves a Callout_Log__c of each request sent or blocked by a guardrail in this transaction
+     * by a builder that doesn't call withLogging(); CalloutBuilderQueueable jobs keep the value it had when they
+     * were created
      */
     public static Boolean logAll = false;
 
@@ -191,7 +192,8 @@ public virtual with sharing class CalloutBuilder {
 
     /**
      * @description withLogging saves a Callout_Log__c of each request this builder sends, retries included,
-     * with the response before validation and sanitizers; it overrides logAll for this builder
+     * with the response before validation and sanitizers, and of a request its guardrails block; it overrides
+     * logAll for this builder
      */
     public CalloutBuilder withLogging(Boolean logging) {
         this.logging = logging;
@@ -302,12 +304,16 @@ public virtual with sharing class CalloutBuilder {
         this.bodyString = this.toBodyString();
         CalloutLogger logger; // a local, so it isn't serialized with the builder into a Queueable
         try {
-            this.enforceGuardrails();
+            // before the guardrails, so a blocked request can be logged; a change a guardrail makes isn't sent
             this.constructRequest();
             if (this.isLogging()) {
                 logger = new CalloutLogger(this.request, this.headersMap, this.bodyString)
                     .withRetentionDays(this.logRetentionDays);
             }
+            this.enforceGuardrails();
+        } catch (CalloutGuardrailException e) {
+            logger?.log(e);
+            throw e;
         } finally {
             // a body in an HttpRequest doesn't count toward the heap limit; a String kept in a field does
             this.bodyString = null;
