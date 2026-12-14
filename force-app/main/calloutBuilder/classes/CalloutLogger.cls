@@ -66,7 +66,7 @@ public with sharing class CalloutLogger {
         }
     }
 
-    public void log(CalloutException error) {
+    public void log(Exception error) {
         try {
             Callout_Log_Event__e event = this.toEvent(error);
             this.publish(event);
@@ -121,7 +121,7 @@ public with sharing class CalloutLogger {
         return event;
     }
 
-    private Callout_Log_Event__e toEvent(CalloutException error) {
+    private Callout_Log_Event__e toEvent(Exception error) {
         Callout_Log_Event__e event = this.toRequestEvent();
         event.Exception_Message__c = error.getMessage();
         event.Exception_Stack_Trace__c = error.getStackTraceString();

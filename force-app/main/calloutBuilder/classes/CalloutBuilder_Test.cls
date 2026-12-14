@@ -561,6 +561,15 @@ private class CalloutBuilder_Test {
                 String message = e.getMessage();
                 results.add(message);
             }
+            try {
+                new CalloutBuilder('callout:Test')
+                    .withEndpoint('/blocked')
+                    .withGuardrail(new BlockingGuardrail())
+                    .getHttpResponse();
+            } catch (CalloutGuardrailException e) {
+                String message = e.getMessage();
+                results.add(message);
+            }
         Test.stopTest();
 
         List<Callout_Log__c> logs = [
@@ -581,11 +590,13 @@ private class CalloutBuilder_Test {
         Assert.areEqual(
             new List<String>{
                 'Read timed out',
+                'Blocked by test guardrail',
                 'GET callout:Test/logged 200 null false 7 true',
-                'POST callout:Test/slow null Read timed out true null true'
+                'POST callout:Test/slow null Read timed out true null true',
+                'GET callout:Test/blocked null Blocked by test guardrail true null true'
             },
             results,
-            'Each sent request should be logged unless its builder opts out, and the CalloutException rethrown'
+            'Each sent or blocked request should be logged unless its builder opts out, and the exception rethrown'
         );
     }
 

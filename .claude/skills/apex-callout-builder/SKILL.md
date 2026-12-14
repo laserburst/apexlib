@@ -169,7 +169,7 @@ new CalloutBuilder('callout:MyNC')
 - `CalloutBuilder.logAll = true;` saves a `Callout_Log__c` of each request sent in the transaction, retries included. `.withLogging(true|false)` on a builder wins over it.
 - `logAll` lasts one transaction. `CalloutBuilderQueueable` carries it into its jobs. Another Queueable, a batch or a `@future` method sets it itself.
 - Opt out a request whose body holds a secret, such as an OAuth token request: `.withLogging(false)`. Request headers aren't logged.
-- A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged with its message and stack trace before it reaches the caller.
+- A log holds the response before validation and sanitizers. A `CalloutException`, such as a timeout, is logged with its message and stack trace before it reaches the caller. So is a `CalloutGuardrailException`, with the request it blocked.
 - Logs arrive shortly after each callout, also when the transaction rolls back. Reading them needs the `Callout_Log_Viewer` permission set.
 - A log past the transaction's Publish Immediately limit is skipped, not thrown.
 - Logs are deleted only by a scheduled `CalloutLogCleanup`. Schedule it like any Schedulable, such as `System.schedule('Hourly callout log cleanup', '0 0 * * * ?', new CalloutLogCleanup());` for hourly runs. `CalloutLogCleanup.scheduleDaily();` is a shortcut for 2 AM each day, and calling it again keeps the scheduled job. It deletes a log 90 days after it was created.
@@ -279,8 +279,8 @@ new CalloutBuilder('callout:MyNC')
 ```
 
 - Both `with` methods append; the chain runs in attachment order and stops at the first throw. Chain position is irrelevant — guardrails run at execution time.
-- One run per execution, inside every response variant, before the request is built and before retries. A guardrail reads builder state — `getNcOrBaseUrl()`, `getEndpoint()`, `getMethod()`, `getHeaders()`, `getQueryParameters()`, `getPathParameters()`, `getBody()`, `getBodyAsString()`, `constructFullEndpoint()` — never the `HttpRequest`. `getEndpoint()` is the resolved endpoint, placeholders filled. `getBody()` is the object passed to `withBody()` or `withBlobBody()`, as is: cast it for structured checks rather than parsing `getBodyAsString()`, which is the String as it will be sent (null for a Blob body) for checks on the exact payload. The three map accessors return copies, `getPathParameters()` with raw values.
-- A guardrail must not execute or change the builder it receives. Executing it throws `CalloutBuilder.CalloutBuilderException`; a change can alter the request after other guardrails checked it. Its own callout needs a separate `CalloutBuilder`.
+- One run per execution, inside every response variant, before the request is sent and before retries. A guardrail reads builder state — `getNcOrBaseUrl()`, `getEndpoint()`, `getMethod()`, `getHeaders()`, `getQueryParameters()`, `getPathParameters()`, `getBody()`, `getBodyAsString()`, `constructFullEndpoint()` — never the `HttpRequest`. `getEndpoint()` is the resolved endpoint, placeholders filled. `getBody()` is the object passed to `withBody()` or `withBlobBody()`, as is: cast it for structured checks rather than parsing `getBodyAsString()`, which is the String as it will be sent (null for a Blob body) for checks on the exact payload. The three map accessors return copies, `getPathParameters()` with raw values.
+- A guardrail must not execute or change the builder it receives. Executing it throws `CalloutBuilder.CalloutBuilderException`; a change isn't sent, because the request is built first, but later guardrails see it. Its own callout needs a separate `CalloutBuilder`.
 - Blocking applies in tests too, before mocks are set — the mock is never reached.
 - A block inside `CalloutBuilderQueueable` fails the job and strands the builders queued behind it. Filter blocked builders out while assembling the `CalloutCollection` when partial progress matters.
 
