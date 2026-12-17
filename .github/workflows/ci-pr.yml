@@ -39,23 +39,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Salesforce CLI
-        run: npm install -g @salesforce/cli@latest
-
-      - name: Authenticate Dev Hub
-        env:
-          DEVHUB_AUTH_URL: ${{ secrets.DEVHUB_AUTH_URL }}
-        run: echo "$DEVHUB_AUTH_URL" | sf org login sfdx-url --sfdx-url-stdin - --alias devhub --set-default-dev-hub
-
-      - name: Create scratch org
-        run: sf org create scratch --definition-file config/project-scratch-def.json --set-default --alias scratch-org --duration-days 1
-
-      - name: Deploy source
-        run: sf project deploy start
-
+      # https://www.octoberswimmer.com/tools/aer/docs/github-actions/
       - name: Run Apex tests
-        run: sf apex run test --wait 10 --test-level RunLocalTests --code-coverage --result-format human
-
-      - name: Delete scratch org
-        if: always()
-        run: sf org delete scratch --no-prompt
+        uses: octoberswimmer/aer-dist@v1.6.39
+        with:
+          source: force-app
+          version: v1.6.39
+        env:
+          AER_LICENSE_KEY: ${{ secrets.AER_LICENSE_KEY }}

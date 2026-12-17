@@ -117,4 +117,35 @@ public with sharing class MimeType {
         fileExtension = fileExtension.toLowerCase();
         return EXTENSION_TO_MIME_TYPE.get(fileExtension) ?? FALLBACK_MIME_TYPE;
     }
+
+    // afmt:ignore
+    private static final Set<String> TEXT_CONTENT_TYPES = new Set<String>{
+        'application/json',
+        'application/xml',
+        'text/xml',
+        'text/plain',
+        'text/html',
+        '+json',
+        '+xml'
+    };
+
+    /**
+     * @description isText tells whether a Content-Type is JSON, XML, plain text or HTML,
+     * a +json or +xml type included, ignoring case and parameters; null isn't text
+     */
+    public static Boolean isText(String contentType) {
+        if (contentType == null) {
+            return false;
+        }
+        String lowerCaseType = contentType.toLowerCase();
+        if (TEXT_CONTENT_TYPES.contains(lowerCaseType)) {
+            return true;
+        }
+        for (String textType : TEXT_CONTENT_TYPES) {
+            if (lowerCaseType.contains(textType)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
