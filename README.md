@@ -7,7 +7,7 @@
 
 ## Components
 
-### [CalloutBuilder](force-app/main/calloutBuilder/classes/README.md)
+### [CalloutBuilder](force-app/main/calloutBuilder/README.md)
 
 It handles what should have been handled for us long ago. Reduce duplication with CalloutBuilder.
 

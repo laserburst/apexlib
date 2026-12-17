@@ -23,19 +23,19 @@ Establishing unified callout approach with basic response handling backed in.
 
 ## Structure
 
-1. [CalloutBuilder](CalloutBuilder.cls) - main class. `virtual`, so behavior can be added around a callout by subclassing it — every response variant funnels through `getHttpResponse()`. Under `getResponseBodyMap()`, `getTypedResponseBody()` and `getXmlResponseBody()` it returns the response unsanitized.
-2. [CalloutErrorResponse](CalloutErrorResponse.cls) - interface enabling CalloutBuilder to extract error message from any error object.
-3. [CalloutRetrier](CalloutRetrier.cls) - interface enabling CalloutBuilder to retry a callout and to change something before the new attempt.
-4. [CalloutGuardrail](CalloutGuardrail.cls) - interface for a check that runs before a callout and can block it. Attach implementations with `withGuardrail()` or `withGuardrails()`. [CalloutGuardrailException](CalloutGuardrailException.cls) is the exception a guardrail throws to block.
-5. [CalloutResponseSanitizer](CalloutResponseSanitizer.cls) - abstract class for a transformation applied to a validated response before the caller sees it. Attach subclasses with `withResponseSanitizer()` or `withResponseSanitizers()`. [CalloutResponseSanitizerException](CalloutResponseSanitizerException.cls) is the exception a sanitizer throws to block, and [CalloutResponseSanitizerChain](CalloutResponseSanitizerChain.cls) runs several sanitizers as one.
-6. [CalloutBuilderQueueable](CalloutBuilderQueueable.cls) - virtual class to run one or many callouts asynchronously, for example, from a trigger.
-7. [CalloutCollection](CalloutCollection.cls) - virtual class which is bundling many CalloutBuilder instances, callout preparation and post processing for [CalloutBuilderQueueable](CalloutCollection.cls).
-8. [CalloutHexFormBuilder](CalloutHexFormBuilder.cls) - a class to build multipart requests to enable sending files. It's used in `withFile()` method of the CalloutBuilder, and may be used separately. **NOTE:** It's recommended to send files up to 5 Mb: the whole form must fit the callout request size limit, which is 10 Mb in synchronous Apex since Winter '27.
-9. [MimeType](MimeType.cls) - a class to resolve popular mime types by file extension. It's used by [CalloutHexFormBuilder](CalloutHexFormBuilder.cls) and can be helpful by itself.
-10. [CalloutResponseParser](CalloutResponseParser.cls) - abstract class for reading a response body into a `Map<String, Object>` or an Apex type. [CalloutJsonParser](CalloutJsonParser.cls) and [CalloutXmlParser](CalloutXmlParser.cls) extend it; `CalloutXmlParser` also loads XML into a `Dom.Document`. Pass one to `withResponseParser()`.
-11. [CalloutXmlBuilder](CalloutXmlBuilder.cls) - a class to build an XML request body. A class implementing [CalloutXmlSerializable](CalloutXmlSerializable.cls) builds its own element, and `withBody()` takes it as it is.
-12. [CalloutLogger](CalloutLogger.cls) - saves a `Callout_Log__c` of each request a logging builder sends or its guardrails block. The module ships the `Callout_Log__c` object, the `Callout_Log_Event__e` platform event, `CalloutLogEventTrigger` and the `Callout_Log_Viewer` permission set. An org's own `Callout_Log__c` collides with it, and Developer and Professional editions allow 5 platform event definitions.
-13. [CalloutLogCleanup](CalloutLogCleanup.cls) - a Schedulable that deletes callout logs past their `Retention_End_Date__c`.
+1. [CalloutBuilder](classes/CalloutBuilder.cls) - main class. `virtual`, so behavior can be added around a callout by subclassing it — every response variant funnels through `getHttpResponse()`. Under `getResponseBodyMap()`, `getTypedResponseBody()` and `getXmlResponseBody()` it returns the response unsanitized.
+2. [CalloutErrorResponse](classes/CalloutErrorResponse.cls) - interface enabling CalloutBuilder to extract error message from any error object.
+3. [CalloutRetrier](classes/CalloutRetrier.cls) - interface enabling CalloutBuilder to retry a callout and to change something before the new attempt.
+4. [CalloutGuardrail](classes/CalloutGuardrail.cls) - interface for a check that runs before a callout and can block it. Attach implementations with `withGuardrail()` or `withGuardrails()`. [CalloutGuardrailException](classes/CalloutGuardrailException.cls) is the exception a guardrail throws to block.
+5. [CalloutResponseSanitizer](classes/CalloutResponseSanitizer.cls) - abstract class for a transformation applied to a validated response before the caller sees it. Attach subclasses with `withResponseSanitizer()` or `withResponseSanitizers()`. [CalloutResponseSanitizerException](classes/CalloutResponseSanitizerException.cls) is the exception a sanitizer throws to block, and [CalloutResponseSanitizerChain](classes/CalloutResponseSanitizerChain.cls) runs several sanitizers as one.
+6. [CalloutBuilderQueueable](classes/CalloutBuilderQueueable.cls) - virtual class to run one or many callouts asynchronously, for example, from a trigger.
+7. [CalloutCollection](classes/CalloutCollection.cls) - virtual class which is bundling many CalloutBuilder instances, callout preparation and post processing for [CalloutBuilderQueueable](classes/CalloutCollection.cls).
+8. [CalloutHexFormBuilder](classes/CalloutHexFormBuilder.cls) - a class to build multipart requests to enable sending files. It's used in `withFile()` method of the CalloutBuilder, and may be used separately. **NOTE:** It's recommended to send files up to 5 Mb: the whole form must fit the callout request size limit, which is 10 Mb in synchronous Apex since Winter '27.
+9. [MimeType](classes/MimeType.cls) - a class to resolve popular mime types by file extension. It's used by [CalloutHexFormBuilder](classes/CalloutHexFormBuilder.cls) and can be helpful by itself.
+10. [CalloutResponseParser](classes/CalloutResponseParser.cls) - abstract class for reading a response body into a `Map<String, Object>` or an Apex type. [CalloutJsonParser](classes/CalloutJsonParser.cls) and [CalloutXmlParser](classes/CalloutXmlParser.cls) extend it; `CalloutXmlParser` also loads XML into a `Dom.Document`. Pass one to `withResponseParser()`.
+11. [CalloutXmlBuilder](classes/CalloutXmlBuilder.cls) - a class to build an XML request body. A class implementing [CalloutXmlSerializable](classes/CalloutXmlSerializable.cls) builds its own element, and `withBody()` takes it as it is.
+12. [CalloutLogger](classes/CalloutLogger.cls) - saves a `Callout_Log__c` of each request a logging builder sends or its guardrails block. The module ships the `Callout_Log__c` object, the `Callout_Log_Event__e` platform event, `CalloutLogEventTrigger` and the `Callout_Log_Viewer` permission set. An org's own `Callout_Log__c` collides with it, and Developer and Professional editions allow 5 platform event definitions.
+13. [CalloutLogCleanup](classes/CalloutLogCleanup.cls) - a Schedulable that deletes callout logs past their `Retention_End_Date__c`.
 
 ## Examples (illustrative)
 
@@ -58,7 +58,7 @@ CalloutBuilder cb = new CalloutBuilder(NC)
 ExampleResponse.DialogToken tokenResponse = (ExampleResponse.DialogToken)cb.getTypedResponseBody();
 ```
 
-[Full Example](example/ExampleApi.cls)
+[Full Example](classes/example/ExampleApi.cls)
 
 ### Path Parameters
 
@@ -204,7 +204,7 @@ Dom.Document response = new CalloutBuilder('callout:OrdersApi')
     .getXmlResponseBody();
 ```
 
-[Full XML Example](example/ExampleXmlApi.cls)
+[Full XML Example](classes/example/ExampleXmlApi.cls)
 
 ### Sending Files _(OpenAI Assistants API Example)_
 
